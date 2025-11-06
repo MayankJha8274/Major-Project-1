@@ -1,0 +1,30 @@
+.rating-input {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.rating-input input {
+  display: none;
+}
+
+.rating-input label {
+  font-size: 32px;
+  color: #ddd;
+  cursor: pointer;
+}
+
+.rating-input input:checked ~ label {
+  color: #ffc107;
+}
+
+.rating-input label:hover,
+.rating-input label:hover ~ label {
+  color: #ffc107;
+}
+
+.star-display {
+  color: #ffc107;
+  font-size: 20px;
+}

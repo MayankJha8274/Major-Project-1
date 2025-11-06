@@ -1,0 +1,244 @@
+<% layout("layouts/boilerplate") %> 
+
+<style>
+  .tax-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 1rem 0;
+    gap: 0.5rem;
+  }
+
+  .tax-toggle label {
+    margin: 0;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+  }
+
+  .toggle-switch input {
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: 0.4s;
+    border-radius: 24px;
+  }
+
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.4s;
+    border-radius: 50%;
+  }
+
+  input:checked + .slider {
+    background-color: #2196F3;
+  }
+
+  input:checked + .slider:before {
+    transform: translateX(26px);
+  }
+
+  #filters {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding: 0.5rem 0;
+  }
+
+  .filter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    border: 1px solid #ccc;
+    border-radius: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s, color 0.3s;
+    white-space: nowrap;
+  }
+
+  .filter:hover {
+    background-color: #007bff;
+    color: white;
+  }
+
+  .filter i {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .tax-info {
+    font-size: 0.75rem;
+    color: #666;
+    display: none;
+  }
+
+  .tax-info.show {
+    display: block;
+  }
+</style>
+
+<!-- Tax Toggle -->
+<div class="tax-toggle">
+  <label for="taxToggle">Display total after taxes</label>
+  <div class="toggle-switch">
+    <input type="checkbox" id="taxToggle">
+    <span class="slider"></span>
+  </div>
+  <i class="fa-solid fa-circle-info" title="Includes 18% GST"></i>
+</div>
+
+<div id="filters">
+     <div class="filter">
+       <div><i class="fa-solid fa-fire"></i></div>
+        <p>Trending</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-bed"></i></div>
+        <p>Rooms</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-city"></i></div>
+        <p>Iconic Cities</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-mountain"></i></div>
+        <p>Mountains</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-umbrella-beach"></i></div>
+        <p>Beach</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-fort-awesome"></i></div>
+        <p>Castles</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-person-swimming"></i></div>
+        <p>Amazing Pools</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-campground"></i></div>
+        <p>Camping</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-house"></i></div>
+        <p>Farms</p>
+     </div>
+     <div class="filter">
+       <div><i class="fa-solid fa-snowflake"></i></div>
+        <p>Arctic</p>
+     </div>
+  </div>
+
+  <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4 mt-3">
+    <% for (let i = 0; i < alllistings.length; i++) { 
+         const listing = alllistings[i];
+         const fallback = (sampleData && sampleData.length) ? sampleData[i % sampleData.length].image.url : '/images/default.jpg';
+         const imageUrl = (listing && listing.image && listing.image.url) ? listing.image.url : fallback;
+    %>
+      <div class="col listing-card">
+        <div class="card h-100 position-relative">
+          <!-- Image + overlay inside the link -->
+          <a href="/listings/<%= listing._id %>" class="listing-link">
+            <img src="<%= imageUrl %>" 
+                 style="height: 20rem; object-fit:cover;" 
+                 class="card-img-top" 
+                 alt="listing_image">
+            <div class="card-img-overlay d-flex align-items-center justify-content-center">
+              <h3 class="text-white">abcd</h3>
+            </div>
+          </a>
+
+          <!-- Body below image -->
+          <div class="card-body">
+            <p class="card-text">
+              <a href="/listings/<%= listing._id %>" class="listing-link">
+                <b><%= listing.title %></b> <br>
+                <span class="price-display">
+                  <i class="fa-solid fa-indian-rupee-sign"></i> 
+                  <span class="base-price" data-price="<%= listing.price %>"><%= listing.price ? listing.price.toLocaleString("en-IN") : '' %></span> / night
+                </span>
+                <br>
+                <span class="tax-info"><small class="text-muted">+18% GST</small></span>
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <script>
+    // Tax Toggle Functionality
+    document.addEventListener('DOMContentLoaded', function() {
+      const taxToggle = document.getElementById('taxToggle');
+      const basePrices = document.querySelectorAll('.base-price');
+      const taxInfos = document.querySelectorAll('.tax-info');
+
+      console.log('Tax Toggle:', taxToggle);
+      console.log('Base Prices found:', basePrices.length);
+      console.log('Tax Infos found:', taxInfos.length);
+
+      if (taxToggle) {
+        taxToggle.addEventListener('change', function() {
+          const showTax = this.checked;
+          console.log('Toggle changed. Show tax:', showTax);
+          
+          basePrices.forEach(priceElement => {
+            const basePrice = parseFloat(priceElement.getAttribute('data-price'));
+            
+            if (showTax) {
+              // Calculate price with 18% GST
+              const totalPrice = basePrice * 1.18;
+              priceElement.textContent = Math.round(totalPrice).toLocaleString('en-IN');
+            } else {
+              // Show base price
+              priceElement.textContent = basePrice.toLocaleString('en-IN');
+            }
+          });
+
+          // Toggle tax info visibility
+          taxInfos.forEach(info => {
+            if (showTax) {
+              info.classList.add('show');
+            } else {
+              info.classList.remove('show');
+            }
+          });
+        });
+      }
+    });
+  </script>
+
+
+
+
+
