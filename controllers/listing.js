@@ -1,7 +1,16 @@
 const listing = require('../models/listing.js');
 const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
 const mapToken = process.env.MAP_TOKEN;
-const geocodingClient = mbxGeocoding({ accessToken: mapToken });
+
+// Only create geocoding client if MAP_TOKEN is provided and valid
+let geocodingClient = null;
+if (mapToken && mapToken !== 'your_mapbox_access_token_here') {
+    try {
+        geocodingClient = mbxGeocoding({ accessToken: mapToken });
+    } catch (error) {
+        console.warn('⚠️  Warning: Invalid Mapbox token. Geocoding features will be disabled.');
+    }
+}
 
 module.exports.index = async (req, res) => {
     const alllistings = await listing.find({});
@@ -39,14 +48,24 @@ module.exports.createNewListing = async (req, res, next) => {
             newlisting.image = { url, filename };
         }
         
-        // Geocoding - Get coordinates from location
-        let response = await geocodingClient.forwardGeocode({
-            query: `${listingData.location}, ${listingData.country}`,
-            limit: 1
-        }).send();
-        
-        newlisting.geometry = response.body.features[0].geometry;
         newlisting.owner = req.user._id; // set the owner to the logged-in user
+        
+        // Only attempt geocoding if client is available
+        if (geocodingClient) {
+            try {
+                let response = await geocodingClient.forwardGeocode({
+                    query: `${listingData.location}, ${listingData.country}`,
+                    limit: 1
+                }).send();
+                
+                if (response.body.features && response.body.features.length > 0) {
+                    newlisting.geometry = response.body.features[0].geometry;
+                }
+            } catch (error) {
+                console.warn('⚠️  Geocoding failed:', error.message);
+            }
+        }
+        
         await newlisting.save();
         req.flash("success", "New Listing created successfully!");
         res.redirect("/listings");
@@ -76,14 +95,20 @@ module.exports.updateListing = async ( req , res ) => {
         };
     }
     
-    // Update geocoding if location changed
-    if (listingData.location || listingData.country) {
-        let response = await geocodingClient.forwardGeocode({
-            query: `${listingData.location}, ${listingData.country}`,
-            limit: 1
-        }).send();
-        
-        listingData.geometry = response.body.features[0].geometry;
+    // Update geocoding if location changed and geocoding client is available
+    if (geocodingClient && (listingData.location || listingData.country)) {
+        try {
+            let response = await geocodingClient.forwardGeocode({
+                query: `${listingData.location}, ${listingData.country}`,
+                limit: 1
+            }).send();
+            
+            if (response.body.features && response.body.features.length > 0) {
+                listingData.geometry = response.body.features[0].geometry;
+            }
+        } catch (error) {
+            console.warn('⚠️  Geocoding failed:', error.message);
+        }
     }
     
     await listing.findByIdAndUpdate(id, listingData);

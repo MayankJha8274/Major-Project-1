@@ -106,6 +106,11 @@ app.use((req, res, next) => {
     next();
 });
 
+// Home route - redirect to listings
+app.get("/", (req, res) => {
+    res.redirect("/listings");
+});
+
 // API route to test from Postman - returns JSON
 app.get("/api/listings" , wrapAsync(async (req , res) => {
     const alllistings = await listing.find({}) ;
